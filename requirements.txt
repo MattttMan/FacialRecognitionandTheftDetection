@@ -1,0 +1,15 @@
+torch>=2.0.0
+torchvision>=0.15.0
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+deepface>=0.0.79
+scikit-learn>=1.3.0
+Pillow>=10.0.0
+tqdm>=4.66.0
+flask>=3.0.0
+flask-socketio>=5.0.0
+# byte-track may need to be installed separately:
+# pip install git+https://github.com/ifzhang/ByteTrack.git
+# or: pip install byte-track
+
