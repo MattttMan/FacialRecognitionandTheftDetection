@@ -594,24 +594,89 @@ class YOLOv8ShopliftingDetector(BaseShopliftingDetector):
         return min(1.0, score)
 
 
+class VLMShopliftingDetectorWrapper(BaseShopliftingDetector):
+    """Model 5: VLM API-based detection using GLM-V"""
+    
+    def __init__(self, enabled: bool = False):
+        super().__init__("VLM API Detection (GLM-V)", enabled)
+        self.vlm_detector = None
+        
+    def load_model(self) -> bool:
+        """Initialize VLM detector"""
+        try:
+            from vlm_shoplifting_detector import VLMShopliftingDetector
+            self.vlm_detector = VLMShopliftingDetector(enabled=False)
+            self.model_loaded = True
+            print(f"✓ {self.model_name}: GLM-V API configured")
+            return True
+        except Exception as e:
+            print(f"⚠ {self.model_name}: Error initializing: {e}")
+            self.model_loaded = False
+            return False
+    
+    def set_enabled(self, enabled: bool):
+        """Enable or disable detection - propagate to VLM detector"""
+        super().set_enabled(enabled)
+        if self.vlm_detector:
+            self.vlm_detector.set_enabled(enabled)
+    
+    def get_latest_analysis(self) -> dict:
+        """Get latest VLM analysis from underlying detector"""
+        if self.vlm_detector:
+            return self.vlm_detector.get_latest_analysis()
+        return {
+            'timestamp': 0,
+            'person_id': None,
+            'frame_number': 0,
+            'detected': False,
+            'confidence': 0.0,
+            'reason': 'VLM detector not initialized',
+            'connection_status': 'idle',
+            'response_time': 0.0
+        }
+    
+    def detect(self, frame: np.ndarray, bbox: Optional[Tuple[int, int, int, int]] = None,
+               person_id: Optional[int] = None) -> Tuple[bool, float]:
+        """Use VLM API for detection"""
+        if not self.is_enabled() or self.vlm_detector is None:
+            return False, 0.0
+        
+        self.vlm_detector.confidence_threshold = self.confidence_threshold
+        return self.vlm_detector.detect(frame, bbox, person_id)
+
+
 class MultiModelShopliftingDetector:
     """Manager for multiple shoplifting detection models"""
     
     def __init__(self, enabled: bool = False):
         self.enabled = enabled
-        self.current_model_name = "YOLOv8 Shoplifting Detection"  # Default to YOLOv8
+        # Default to VLM API based on config
+        self.current_model_name = "VLM API Detection (GLM-V)" if config.SHOPLIFTING_DETECTION_METHOD == "vlm_api" else "YOLOv8 Shoplifting Detection"
         self.models: Dict[str, BaseShopliftingDetector] = {}
         
         # Initialize all models
         print("Initializing multi-model shoplifting detection system...")
         
-        # Model 4: YOLOv8-based (prioritize this one)
+        # Model 5: VLM API-based (NEW - prioritize this one if configured)
+        if config.SHOPLIFTING_DETECTION_METHOD == "vlm_api":
+            try:
+                model5 = VLMShopliftingDetectorWrapper(enabled=False)
+                if model5.load_model():
+                    self.models["VLM API Detection (GLM-V)"] = model5
+                    print(f"✓ Model 5 loaded: VLM API Detection (GLM-V)")
+                    self.current_model_name = "VLM API Detection (GLM-V)"
+            except Exception as e:
+                print(f"⚠ Model 5 (VLM API) failed to load: {e}")
+        
+        # Model 4: YOLOv8-based
         try:
             model4 = YOLOv8ShopliftingDetector(enabled=False)
             if model4.load_model():
                 self.models["YOLOv8 Shoplifting Detection"] = model4
                 print(f"✓ Model 4 loaded: YOLOv8 Shoplifting Detection")
-                self.current_model_name = "YOLOv8 Shoplifting Detection"
+                # Only set as default if VLM not configured
+                if "VLM API Detection (GLM-V)" not in self.models:
+                    self.current_model_name = "YOLOv8 Shoplifting Detection"
         except Exception as e:
             print(f"⚠ Model 4 (YOLOv8) failed to load: {e}")
         
@@ -664,6 +729,22 @@ class MultiModelShopliftingDetector:
     def get_available_models(self) -> List[str]:
         """Get list of available model names"""
         return list(self.models.keys())
+    
+    def get_latest_vlm_analysis(self) -> dict:
+        """Get the latest VLM analysis for UI display"""
+        current_model = self.get_current_model()
+        if current_model and hasattr(current_model, 'get_latest_analysis'):
+            return current_model.get_latest_analysis()
+        return {
+            'timestamp': 0,
+            'person_id': None,
+            'frame_number': 0,
+            'detected': False,
+            'confidence': 0.0,
+            'reason': 'VLM model not active',
+            'connection_status': 'idle',
+            'response_time': 0.0
+        }
     
     def is_enabled(self) -> bool:
         """Check if detection is enabled"""

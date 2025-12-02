@@ -64,3 +64,27 @@ SHOPLIFTING_DETECTION_ENABLED = False  # Default disabled
 SHOPLIFTING_CONFIDENCE_THRESHOLD = 0.5  # Confidence threshold (lowered for better detection of pocket-hiding actions)
 SHOPLIFTING_DETECTION_INTERVAL = 1  # Process every N frames (1 = every frame, higher = less frequent)
 
+# VLM API Configuration for Shoplifting Detection
+SHOPLIFTING_DETECTION_METHOD = "vlm_api"  # Options: "vlm_api" (default), "local_model"
+VLM_API_KEY = "d3c0db45186c457f94c2817097f3be4c.gi2993qWtKDV1Npg"
+VLM_API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"  # GLM-V API endpoint
+VLM_MODEL_NAME = "glm-4v-flash"  # GLM-4V model for fast inference
+VLM_API_TIMEOUT = 10  # Timeout in seconds for API requests
+VLM_FRAME_ANALYSIS_INTERVAL = 15  # Analyze every N frames (15 frames = 0.5 seconds at 30fps for faster detection)
+
+# QR Code Access Configuration
+# Public URL for QR code generation (for external/mobile access)
+# The system will automatically detect your local IP address and use it
+# You can override by setting the PUBLIC_SERVER_URL environment variable
+# Examples:
+#   Auto-detect (recommended): Leave as None, system auto-detects IP
+#   Manual override: export PUBLIC_SERVER_URL="http://192.168.1.100:5000"
+#   Production with domain: export PUBLIC_SERVER_URL="https://surveillance.yourstore.com"
+
+# Get from environment variable, or None to auto-detect
+_PUBLIC_SERVER_URL_ENV = os.environ.get('PUBLIC_SERVER_URL', None)
+
+# Don't auto-detect at import time - will be detected dynamically when needed
+# This allows the server to use the correct port
+PUBLIC_SERVER_URL = _PUBLIC_SERVER_URL_ENV  # None means auto-detect when generating QR codes
+

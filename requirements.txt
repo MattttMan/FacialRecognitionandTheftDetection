@@ -9,6 +9,8 @@ Pillow>=10.0.0
 tqdm>=4.66.0
 flask>=3.0.0
 flask-socketio>=5.0.0
+requests>=2.31.0
+qrcode[pil]>=7.4.2
 # byte-track may need to be installed separately:
 # pip install git+https://github.com/ifzhang/ByteTrack.git
 # or: pip install byte-track
